@@ -1,7 +1,4 @@
-/**
- * oxlint plugin holding structural lint rules the built-in rulesets don't cover.
- * Registered under the `oxc-config` namespace by the presets' `jsPlugins`.
- */
+import { noComments } from './lib/no-comments.mjs';
 
 const textOf = (context, node) => context.sourceCode.getText(node);
 
@@ -128,8 +125,6 @@ const noChainedTypeAssertions = {
 	create(context) {
 		return {
 			TSAsExpression(node) {
-				// The `as unknown as` / `as any as` form is handled by
-				// no-double-type-assertion; this covers every other chain.
 				if (
 					node.expression.type === 'TSAsExpression' &&
 					!isUnknownOrAny(node.expression.typeAnnotation)
@@ -143,7 +138,6 @@ const noChainedTypeAssertions = {
 
 const WIDE_ANNOTATION_TYPES = new Set(['TSUnknownKeyword', 'TSAnyKeyword']);
 
-/** A `const`/`let` declarator whose annotation widens to `unknown`/`any`, keyed by binding name. */
 function widenedBindingName(declarator) {
 	if (declarator.id.type !== 'Identifier') {
 		return null;
@@ -198,11 +192,6 @@ const noWidenThenAssert = {
 const paramAnnotation = (param) =>
 	(param.type === 'RestElement' ? param.argument : param).typeAnnotation;
 
-/**
- * True when the declarator's type annotation is what types the arrow's
- * parameters. A `function` declaration cannot receive contextual typing, so
- * converting one of these would force every parameter to be respelled.
- */
 const reliesOnContextualTyping = (node) =>
 	Boolean(node.id.typeAnnotation) &&
 	node.init.params.length > 0 &&
@@ -243,11 +232,6 @@ const FUNCTION_LIKE_PARENTS = new Set([
 	'TSFunctionType',
 ]);
 
-/**
- * True when an object type sits somewhere it must be extracted: a generic type
- * argument, or the annotation of a function parameter or return type. Plain
- * variable annotations (`const x: { a: number }`) are allowed.
- */
 function isInlineObjectTypeBanned(node) {
 	const { parent } = node;
 
@@ -442,7 +426,6 @@ const MAX_COMMENT_LENGTH = 200;
 
 const isJSDoc = (comment) => comment.type === 'Block' && comment.value.startsWith('*');
 
-/** Total text length of a comment group: a single block, or a run of `//` lines joined by newlines. */
 const commentGroupLength = (comments) =>
 	comments.reduce((sum, comment) => sum + comment.value.trim().length, 0) + (comments.length - 1);
 
@@ -486,8 +469,6 @@ const maxCommentLength = {
 				for (const comment of commentable) {
 					const previous = group[group.length - 1];
 
-					// A run of consecutive `//` lines reads as one comment; a `Block`
-					// always stands alone.
 					const contiguous =
 						previous &&
 						previous.type === 'Line' &&
@@ -513,11 +494,6 @@ const maxCommentLength = {
 	},
 };
 
-/**
- * Resolves whether a `TSType` node "resolves to" a target keyword, following
- * parenthesized types, union members, and non-parameterized top-level aliases.
- * `aliasMap` maps alias names to their `typeAnnotation`; `seen` guards cycles.
- */
 function resolvesTo(type, predicate, aliasMap, seen = new Set()) {
 	if (!type) {
 		return false;
@@ -644,10 +620,6 @@ const STATEMENT_WRAPPERS = new Set([
 	'TSPropertySignature',
 ]);
 
-/**
- * Start offset of the statement a function belongs to, so a comment leading
- * `export const fn = (...)` is still seen as attached to the function itself.
- */
 function statementStart(node) {
 	let outermost = node;
 
@@ -662,20 +634,11 @@ function statementStart(node) {
 	return outermost.start;
 }
 
-/**
- * A type-predicate return (`value is T`, `asserts value is T`) makes `unknown`
- * parameters correct: discriminating an unconstrained input is the whole job.
- */
 const isTypePredicate = (node) => node.returnType?.typeAnnotation.type === 'TSTypePredicate';
 
 const unknownJustifications = (program) =>
 	(program.comments ?? []).filter((comment) => UNKNOWN_JUSTIFICATION.test(comment.value));
 
-/**
- * A justification counts when it leads the function's statement or sits inline
- * before `target`. Only whitespace may separate a leading comment from the
- * statement, so an unrelated comment further up the file never exempts anything.
- */
 function isJustified(context, comments, functionNode, target) {
 	const start = statementStart(functionNode);
 	const { text } = context.sourceCode;
@@ -725,10 +688,6 @@ const noUnknownReturns = {
 	},
 };
 
-/**
- * Yields the type annotation of each parameter across the param-pattern shapes
- * a function-like node can hold (plain binding, parameter property, rest).
- */
 function paramTypeEntries(params) {
 	const entries = [];
 
@@ -882,7 +841,6 @@ const requireBlockExceptEmptyReturn = {
 				return true;
 			}
 
-			// Some parsers (oxc included) expose null literals as their own node type.
 			return (
 				(argument.type === 'Literal' && argument.value === null) ||
 				argument.type === 'NullLiteral'
@@ -894,7 +852,6 @@ const requireBlockExceptEmptyReturn = {
 				return;
 			}
 
-			// `else if` chains: the alternate is itself an IfStatement, which is fine.
 			if (branch.type === 'IfStatement' || isAllowedReturn(branch)) {
 				return;
 			}
@@ -947,8 +904,6 @@ const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const filePath = (context) => context.filename.replaceAll('\\', '/');
 
-// `*` stands for one path segment, so `apps/*/src` names the source root of every app.
-// The pattern may sit anywhere in the path; group 1 captures everything up to its end.
 function directoryPattern(glob) {
 	const body = escapeRegExp(glob.replace(/^\/+|\/+$/g, '')).replaceAll('\\*', '[^/]+');
 
@@ -971,7 +926,6 @@ const DIRECTORY_PATTERNS = { type: 'array', items: { type: 'string', minLength: 
 
 const MODULE_NAMES = { type: 'array', items: { type: 'string', pattern: '^[^/]+$' } };
 
-// A layout rule has no meaningful default, so running one unconfigured is a config mistake.
 function requireOptions(context, rule) {
 	const [options] = context.options;
 
@@ -1021,8 +975,6 @@ const noCrossDomainInternals = {
 			return {};
 		}
 
-		// A module directly inside a domain, named after a composable internal, may import
-		// the same internal from another domain - the only non-circular way to compose them.
 		const [domainFile, ...nested] = path
 			.slice(match.root.length + 1)
 			.split('/')
@@ -1062,8 +1014,6 @@ const noCrossDomainInternals = {
 
 const KEBAB_SEGMENT = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
-// TanStack Router encodes the route path in the filename, so `$id`, `$` and
-// `__root` are framework syntax rather than a naming choice.
 const ROUTER_FILENAME = /^(\$[a-z0-9]*|__root)$/i;
 
 const isGeneratedFilename = (segments) => segments.includes('gen');
@@ -1211,7 +1161,6 @@ const TAG_LINE = /^@\w/;
 
 const FENCE = /^```/;
 
-/** Strips the leading ` * ` gutter from one raw line of a JSDoc block. */
 const jsdocLineText = (line) => line.replace(/^\s*\*/, '').trim();
 
 const jsdocSummaryOnly = {
@@ -1266,14 +1215,10 @@ const jsdocSummaryOnly = {
 							continue;
 						}
 
-						// An `@example` body runs until the next tag, so anything inside it
-						// - blank lines included - is code rather than prose.
 						if (inExample) {
 							continue;
 						}
 
-						// Only a line after a blank one is a new paragraph; an unbroken run
-						// continues either the summary or the preceding tag's description.
 						if (seenBlank) {
 							if (!reported) {
 								context.report({
@@ -1296,8 +1241,6 @@ const jsdocSummaryOnly = {
 							continue;
 						}
 
-						// After the first tag an unbroken run is that tag's wrapped
-						// description, not summary text.
 						if (!seenTag) {
 							summaryLines += 1;
 						}
@@ -1316,24 +1259,14 @@ const jsdocSummaryOnly = {
 	},
 };
 
-// A test asserts against stored rows, which is the one place reading a table
-// directly is the point rather than a leak.
 const TEST_FILE = /(^|\/)tests\/|\.test\.[cm]?tsx?$/;
 
 const DRIZZLE_QUERY_BUILDER = /^drizzle-orm(\/|$)/;
 
-// A driver entrypoint exports only the `drizzle()` constructor, so importing one
-// builds a client rather than expressing a query. That is how the search indexer
-// owns its projector and worker pools.
 const DRIZZLE_DRIVER = /^drizzle-orm\/(node-postgres|postgres-js|neon-serverless|neon-http)$/;
 
-// `import { type Executor, ... }` marks the kind per specifier rather than on
-// the declaration, so an import is only type-only when every one of them is.
 const isTypeSpecifier = (specifier) => specifier.importKind === 'type';
 
-// Building a client takes the whole schema as one opaque value
-// (`drizzle({ client, schema })`, `drizzleAdapter(db, { schema })`).
-// Naming individual tables is what turns an import into a query.
 const isNamespaceImport = (node) =>
 	node.specifiers.length === 1 && node.specifiers[0].type === 'ImportNamespaceSpecifier';
 
@@ -1371,8 +1304,6 @@ const noRawDatabaseAccess = {
 
 		return {
 			ImportDeclaration(node) {
-				// A type-only import reaches no runtime value, so deriving a row type
-				// from a table cannot become a query.
 				if (node.importKind === 'type' || node.specifiers.every(isTypeSpecifier)) {
 					return;
 				}
@@ -1407,6 +1338,7 @@ const plugin = {
 		'max-comment-length': maxCommentLength,
 		'no-await-in-promise-all': noAwaitInPromiseAll,
 		'no-chained-type-assertions': noChainedTypeAssertions,
+		'no-comments': noComments,
 		'no-const-arrow-function': noConstArrowFunction,
 		'no-cross-domain-internals': noCrossDomainInternals,
 		'no-double-type-assertion': noDoubleTypeAssertion,

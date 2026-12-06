@@ -6,7 +6,6 @@ import { join } from 'node:path';
 import { CLEAN, UNFORMATTED, WITH_CONSOLE, WITH_ERROR, createRepository } from './repository.mjs';
 import { root as packageRoot } from './link-package.mjs';
 
-// A stop pass runs oxfmt and type-aware oxlint for real, several times in the ratchet test.
 vi.setConfig({ testTimeout: 20_000 });
 
 const hook = join(packageRoot, 'bin/oxc-config-hook.mjs');
@@ -16,8 +15,6 @@ let root;
 let transcript;
 let sessionStartSeconds;
 
-// Session files are stamped after the transcript's birth and pre-session files well before it,
-// since birth time itself cannot be set.
 function write(path, content, { session = true } = {}) {
 	const file = join(root, path);
 	const time = session ? sessionStartSeconds + 60 : sessionStartSeconds - 3600;

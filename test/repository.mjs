@@ -22,11 +22,6 @@ function git(root, ...args) {
 	expect(result.status, result.stderr).toBe(0);
 }
 
-/**
- * Creates a committed repository under a fresh temporary `base` directory, linked to this package,
- * with an `.oxlintrc.json` ignoring `*.gen.ts` and a `ratchet.json` turning `no-console` into an
- * error.
- */
 export function createRepository() {
 	const base = realpathSync(mkdtempSync(join(tmpdir(), 'oxc-config-hook-')));
 	const root = join(base, 'repository');

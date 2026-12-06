@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// A Claude Code hook. As PostToolUse (Edit|Write|MultiEdit) it formats the edited file. As Stop it
-// formats and lints every file changed this session, then blocks on the lint errors that remain.
 import { readFileSync, statSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { resolve } from 'node:path';
@@ -21,12 +19,9 @@ function requireString(value, name) {
 	return value;
 }
 
-// Session start is the transcript's birth time; without it, changes made this session cannot be
-// told from a tree that was already dirty.
 function sessionStart(transcriptPath) {
 	const birthtimeMs = statSync(transcriptPath, { throwIfNoEntry: false })?.birthtimeMs;
 
-	// Filesystems without a birth time report 0.
 	return birthtimeMs || null;
 }
 

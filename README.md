@@ -18,7 +18,7 @@ Create `.oxlintrc.json`:
 }
 ```
 
-For React or JSDoc projects, add the matching presets after `base.json`:
+For React or JSDoc projects, add the matching presets after `base.json`. `jsdoc.json` turns `oxc-config/no-comments` off, since documented public APIs need comments:
 
 ```json
 {
@@ -60,6 +60,23 @@ Override any rule in `rules`. The custom rules live under the `oxc-config/` pref
 	}
 }
 ```
+
+### Comments
+
+`oxc-config/no-comments` is on by default and reports every comment. `oxlint --fix` deletes them, including the line a comment sits on. It still allows comments that tools read: `oxlint-disable`/`eslint-disable` directives, `@ts-expect-error` and the other `@ts-` pragmas, `/// <reference>`, `@__PURE__` annotations and `// UNKNOWN:` justifications.
+
+Projects that need comments, such as a library with a documented public API, opt out:
+
+```json
+{
+	"extends": ["./node_modules/@marioparaschiv/oxc-config/base.json"],
+	"rules": {
+		"oxc-config/no-comments": "off"
+	}
+}
+```
+
+### Repository layout rules
 
 Three rules describe your repository layout. They are off in every preset and must be given options when turned on. Directory patterns match anywhere in a file's path, and `*` stands for one path segment, so `apps/*/src` covers the source root of every app.
 

@@ -13,6 +13,7 @@
 		"oxc-config/max-comment-length": "error",
 		"oxc-config/no-await-in-promise-all": "error",
 		"oxc-config/no-chained-type-assertions": "error",
+		"oxc-config/no-comments": "error",
 		"oxc-config/no-const-arrow-function": "error",
 		"oxc-config/no-cross-domain-internals": "off",
 		"oxc-config/no-double-type-assertion": "error",

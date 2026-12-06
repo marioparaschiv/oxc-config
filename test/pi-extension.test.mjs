@@ -5,7 +5,6 @@ import { join } from 'node:path';
 import { CLEAN, UNFORMATTED, WITH_CONSOLE, WITH_ERROR, createRepository } from './repository.mjs';
 import oxcConfig, { MAX_CONTINUATIONS } from '../pi-extension.mjs';
 
-// A settle pass runs oxfmt and type-aware oxlint for real.
 vi.setConfig({ testTimeout: 20_000 });
 
 const SESSION_START_MS = Date.parse('2026-01-01T00:00:00.000Z');

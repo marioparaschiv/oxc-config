@@ -4,6 +4,7 @@
 		{ "name": "jsdoc-js", "specifier": "eslint-plugin-jsdoc" }
 	],
 	"rules": {
+		"oxc-config/no-comments": "off",
 		"oxc-config/jsdoc-summary-only": "error",
 		"jsdoc-js/require-jsdoc": [
 			"error",
